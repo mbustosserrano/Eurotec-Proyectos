@@ -27,18 +27,35 @@ const whatsapp = "https://wa.me/51968268752?text=Hola%20EUROTEC%20PROYECTOS%2C%2
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [submitting, setSubmitting] = useState(false);
+  const [formMessage, setFormMessage] = useState("");
   const [filter, setFilter] = useState("Todos");
 
-  function submitQuote(event: FormEvent<HTMLFormElement>) {
+  async function submitQuote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.checkValidity()) {
       setStatus("error");
+      setFormMessage("Revisa los campos obligatorios antes de continuar.");
       form.reportValidity();
       return;
     }
-    setStatus("success");
-    form.reset();
+    setSubmitting(true);
+    setStatus("idle");
+    setFormMessage("");
+    try {
+      const response = await fetch("/api/cotizacion", { method: "POST", body: new FormData(form) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo enviar la solicitud.");
+      setStatus("success");
+      setFormMessage("Solicitud enviada. Nos comunicaremos contigo lo antes posible.");
+      form.reset();
+    } catch (error) {
+      setStatus("error");
+      setFormMessage(error instanceof Error ? error.message : "No se pudo enviar la solicitud.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -70,7 +87,7 @@ export default function Home() {
 
         <section className="section reasons"><div className="sectionHead"><div><p className="over">Por qué EUROTEC</p><h2>Conocimiento técnico, atención cercana y cuidado del acabado.</h2></div></div><div className="reasonGrid">{[["Experiencia","Continuidad de más de 13 años de experiencia previa."],["Calidad","Soluciones y materiales según el uso y ambiente."],["Seguridad","Ejecución considerando las condiciones de obra."],["Cumplimiento","Coordinación de alcances y plazos."],["Asesoría","Alternativas adaptadas al proyecto y presupuesto."],["Respaldo","Garantía o certificado según servicio y magnitud."]].map(([title,text]) => <article className="reason" key={title}><b>{title}</b><p>{text}</p></article>)}</div></section>
 
-        <section className="quoteSection" id="cotizacion"><div className="quoteCopy"><p className="over">Solicitud de cotización</p><h2>Cuéntanos sobre tu proyecto.</h2><p>Puedes adjuntar planos o fotografías para ayudarnos a comprender el requerimiento.</p><div className="direct"><b>Atención directa</b><br/><a href="tel:+51968268752">Carlos Serrano · 968 268 752</a><br/><a href="tel:+51981822871">Melissa Bustos · 981 822 871</a></div></div><form className="form" onSubmit={submitQuote} noValidate><label>Nombre y apellidos<input name="nombre" required autoComplete="name"/></label><label>Empresa<input name="empresa" autoComplete="organization"/></label><label>Teléfono<input name="telefono" required type="tel" autoComplete="tel" pattern="[0-9 +()-]{7,}"/></label><label>Correo<input name="correo" required type="email" autoComplete="email"/></label><label>Servicio<select name="servicio" required defaultValue=""><option value="" disabled>Seleccionar servicio</option>{services.map(([name]) => <option key={name}>{name}</option>)}</select></label><label>Ubicación<input name="ubicacion" required/></label><label className="full">Descripción<textarea name="descripcion" required/></label><label className="full">Planos o fotografías<input name="archivos" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple/></label><label className="check full"><input type="checkbox" required/> Acepto el tratamiento de mis datos para atender esta solicitud.</label>{status === "success" && <p className="formSuccess" role="status">Solicitud validada correctamente. La conexión de envío se configurará al publicar.</p>}{status === "error" && <p className="formError" role="alert">Revisa los campos obligatorios antes de continuar.</p>}<button type="submit">Enviar solicitud</button></form></section>
+        <section className="quoteSection" id="cotizacion"><div className="quoteCopy"><p className="over">Solicitud de cotización</p><h2>Cuéntanos sobre tu proyecto.</h2><p>Puedes adjuntar planos o fotografías para ayudarnos a comprender el requerimiento.</p><div className="direct"><b>Atención directa</b><br/><a href="tel:+51968268752">Carlos Serrano · 968 268 752</a><br/><a href="tel:+51981822871">Melissa Bustos · 981 822 871</a></div></div><form className="form" onSubmit={submitQuote} noValidate><label>Nombre y apellidos<input name="nombre" required autoComplete="name"/></label><label>Empresa<input name="empresa" autoComplete="organization"/></label><label>Teléfono<input name="telefono" required type="tel" autoComplete="tel" pattern="[0-9 +()-]{7,}"/></label><label>Correo<input name="correo" required type="email" autoComplete="email"/></label><label>Servicio<select name="servicio" required defaultValue=""><option value="" disabled>Seleccionar servicio</option>{services.map(([name]) => <option key={name}>{name}</option>)}</select></label><label>Ubicación<input name="ubicacion" required/></label><label className="full">Descripción<textarea name="descripcion" required/></label><label className="full">Planos o fotografías (PDF, JPG o PNG; máximo 8 MB)<input name="archivos" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple/></label><label className="check full"><input type="checkbox" required/> Acepto el tratamiento de mis datos para atender esta solicitud.</label>{status === "success" && <p className="formSuccess" role="status">{formMessage}</p>}{status === "error" && <p className="formError" role="alert">{formMessage}</p>}<button type="submit" disabled={submitting}>{submitting ? "Enviando…" : "Enviar solicitud"}</button></form></section>
       </main>
 
       <a className="whatsapp" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Solicitar cotización por WhatsApp">WhatsApp · Cotizar</a>
